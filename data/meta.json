@@ -1,0 +1,67 @@
+{
+  "fc_hz": 5180000000.0,
+  "lambda_m": 0.057874991891891894,
+  "n_subcarriers": 30,
+  "fs_hz": 250.0,
+  "window_samples": 512,
+  "window_seconds": 2.048,
+  "classes": [
+    "empty",
+    "human_walk",
+    "human_run",
+    "animal"
+  ],
+  "alert_class": "animal",
+  "n_channels": 60,
+  "sites": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "val": [
+      13,
+      14
+    ],
+    "test": [
+      15,
+      16
+    ]
+  },
+  "n_windows": 10240,
+  "window_counts": {
+    "site-disjoint train": 7680,
+    "site-disjoint val": 1280,
+    "site-disjoint test": 1280
+  },
+  "gait_profiles": {
+    "human_walk": {
+      "v_mps": "0.9-1.7",
+      "f_step_hz": "1.6-2.2"
+    },
+    "human_run": {
+      "v_mps": "2.2-3.1",
+      "f_step_hz": "2.6-3.3"
+    },
+    "animal": {
+      "v_mps": "1.4-2.1",
+      "f_step_hz": "2.6-3.6",
+      "note": "four-beat quadruped gait, 4 leg reflectors"
+    }
+  },
+  "doppler_hz": {
+    "human_walk_max": 58.7,
+    "human_run_max": 107.1,
+    "animal_max": 72.6,
+    "nyquist": 125.0
+  }
+}

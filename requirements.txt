@@ -1,0 +1,9 @@
+# EdgeWILD - CPU-only training & edge deployment
+torch>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+onnx>=1.14
+onnxruntime>=1.16
+onnxscript>=0.1        # torch 2.x ONNX exporter backend
+flask>=3.0
+matplotlib>=3.7        # report figures only

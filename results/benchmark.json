@@ -1,0 +1,51 @@
+{
+  "targets": {
+    "latency_ms": 50.0,
+    "size_mb": 5.0
+  },
+  "hardware": {
+    "cpu_cores": 2,
+    "note": "sandbox 2-core x86_64, single-thread pinning represents a low-power edge box"
+  },
+  "latency_ms": {
+    "pytorch_fp32_1t": {
+      "mean_ms": 0.879,
+      "p50_ms": 0.876,
+      "p95_ms": 0.929,
+      "p99_ms": 0.973
+    },
+    "onnx_fp32_1t": {
+      "mean_ms": 0.551,
+      "p50_ms": 0.544,
+      "p95_ms": 0.599,
+      "p99_ms": 0.65
+    },
+    "onnx_int8_1t": {
+      "mean_ms": 0.131,
+      "p50_ms": 0.128,
+      "p95_ms": 0.146,
+      "p99_ms": 0.155
+    },
+    "onnx_int8_default": {
+      "mean_ms": 0.117,
+      "p50_ms": 0.114,
+      "p95_ms": 0.129,
+      "p99_ms": 0.144
+    }
+  },
+  "sizes_mb": {
+    "pytorch_pt": 0.5189,
+    "onnx_fp32": 0.5272,
+    "onnx_int8": 0.1528
+  },
+  "classes": [
+    "empty",
+    "human_walk",
+    "human_run",
+    "animal"
+  ],
+  "targets_met": {
+    "latency_p95_below_50ms": true,
+    "size_below_5mb": true
+  }
+}

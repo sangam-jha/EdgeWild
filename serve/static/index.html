@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EdgeWILD - Live RF Wildlife Monitor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">Edge</span><span class="mark wild">WILD</span>
+      <span class="tagline">device-free RF sensing &middot; wildlife detection &amp; species-class alerts</span>
+    </div>
+    <div class="badges">
+      <span class="badge">INT8 &middot; {{ metaSizeKb }} KB</span>
+      <span class="badge">ONNX Runtime CPU</span>
+      <span class="badge" :class="online ? 'ok' : 'bad'">{{ online ? 'LIVE' : 'OFFLINE' }}</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- ================= left column ================= -->
+    <section class="col-left">
+      <div class="card">
+        <div class="card-head">
+          <h2>Live CSI monitor</h2>
+          <span class="hint">30 subcarriers &middot; latest {{ windowS }} s window &middot; 250 Hz</span>
+        </div>
+        <div class="spectro-wrap" v-if="ready">
+          <div class="spectro-row">
+            <div class="axis axis-y"><span>subcarrier 30</span><span>1</span></div>
+            <canvas id="spectro" width="640" height="300"></canvas>
+          </div>
+          <div class="axis axis-x"><span>-{{ windowS }} s</span><span>now</span></div>
+        </div>
+        <div class="notready" v-else>
+          <div class="pulse-dot"></div> acquiring RF signal &hellip;
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Class probabilities</h2></div>
+        <div class="probs">
+          <div class="prob-row" v-for="(c, i) in classes" :key="c">
+            <span class="prob-label">{{ pretty[c] }}</span>
+            <div class="prob-track">
+              <div class="prob-fill" :class="c"
+                   :style="{ width: (probs[c] * 100).toFixed(1) + '%' }"></div>
+            </div>
+            <span class="prob-val">{{ (probs[c] * 100).toFixed(1) }}%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Edge pipeline latency</h2></div>
+        <div class="latency-grid">
+          <div class="lat-cell"><span class="l-num">{{ preprocMs }}</span><span class="l-dim">ms</span><span class="l-name">preprocessing</span></div>
+          <div class="lat-arrow">+</div>
+          <div class="lat-cell"><span class="l-num">{{ lastMs }}</span><span class="l-dim">ms</span><span class="l-name">INT8 inference</span></div>
+          <div class="lat-arrow">=</div>
+          <div class="lat-cell"><span class="l-num">{{ totalMs }}</span><span class="l-dim">ms</span><span class="l-name">total / window</span></div>
+        </div>
+        <p class="hint" style="margin-top: 8px">single CPU core &middot; budget 50 ms &middot; utilization {{ budgetPct }}%</p>
+      </div>
+    </section>
+
+    <!-- ================= right column ================= -->
+    <section class="col-right">
+      <div class="card verdict" :class="verdictTheme">
+        <div class="verdict-kicker">current classification</div>
+        <div class="verdict-label">{{ ready ? pretty[pred] : 'acquiring...' }}</div>
+        <div class="verdict-conf">
+          confidence <b>{{ ready ? (conf * 100).toFixed(1) + '%' : '--' }}</b>
+        </div>
+      </div>
+
+      <div class="banner" :class="bannerTheme">
+        <span v-if="bannerTheme === 'alert'">&#9888; WILDLIFE PRESENT</span>
+        <span v-else-if="bannerTheme === 'warn'">&#9650; FAST HUMAN MOTION</span>
+        <span v-else-if="bannerTheme === 'info'">&#9679; HUMAN PRESENT - WALKING</span>
+        <span v-else>&#10003; ALL CLEAR - NO MOTION</span>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>RF scene simulator</h2></div>
+        <p class="hint" style="margin: 0 0 10px 0">
+          Switch what the simulated edge radio "sees" and watch the alert path react.
+        </p>
+        <div class="scene-buttons">
+          <button v-for="c in classes" :key="c" :class="{ active: scenario === c }"
+                  @click="setScenario(c)">{{ pretty[c] }}</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Alert log</h2></div>
+        <ul class="events">
+          <li v-if="events.length === 0" class="muted">no events yet</li>
+          <li v-for="(e, i) in events.slice().reverse()" :key="i" :class="e.kind">
+            <span class="ev-t">{{ fmtTime(e.t) }}</span>
+            <span class="ev-m">{{ e.message }}</span>
+            <span class="ev-c">{{ (e.confidence * 100).toFixed(0) }}%</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card stats">
+        <div class="stat"><span class="s-label">inference (last)</span>
+          <span class="s-val">{{ lastMs }} ms</span></div>
+        <div class="stat"><span class="s-label">inference (avg)</span>
+          <span class="s-val">{{ avgMs }} ms</span></div>
+        <div class="stat"><span class="s-label">model</span>
+          <span class="s-val">INT8 / {{ metaSizeKb }} KB</span></div>
+        <div class="stat"><span class="s-label">budget</span>
+          <span class="s-val">&lt; 50 ms target</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    EdgeWILD prototype &middot; synthetic-physics CSI stream &middot; unseen deployment site
+    &middot; Flask + ONNX Runtime + Vue 3
+  </footer>
+</div>
+<script src="/static/vue.global.prod.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

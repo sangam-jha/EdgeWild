@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --text: #142840; --text-sub: #5a7a96; --bg: #FFFFFF;
+    --connector: #94A3B8;
+  }
+  body { font-family: 'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+         background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  #root { width: 900px; margin: 0 auto; padding: 44px 48px; }
+
+  .flow-title { font-size: 22px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+  .flow-subtitle { font-size: 13px; color: var(--text-sub); text-align: center; margin-bottom: 32px; }
+
+  .phase-group { background: #F8FAFC; border-radius: 12px; padding: 18px 22px; margin-bottom: 0; }
+  .phase-title { font-size: 16px; font-weight: 700; padding: 9px 14px;
+                 border-radius: 8px; margin-bottom: 12px; }
+  .phase-steps { display: flex; gap: 14px; flex-wrap: wrap; max-width: 100%; }
+  .phase-step { flex: 1 1 200px; min-width: 180px; max-width: 100%;
+                font-size: 13.5px; color: var(--text); padding: 10px 14px;
+                background: white; border-radius: 6px; border: 1px solid #E2E8F0; }
+  .phase-step b { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 3px; }
+  .phase-step span { font-size: 12px; color: var(--text-sub); line-height: 1.45; display: block; }
+  .step-num { display: inline-block; width: 21px; height: 21px; line-height: 21px;
+              text-align: center; border-radius: 50%; font-size: 11.5px; font-weight: 600;
+              margin-right: 8px; vertical-align: 1px; }
+
+  /* same-hue blue-gray progression, no rainbow */
+  .phase-1 .phase-title { background: #F0F4F8; color: #334155; border-left: 4px solid #64748B; }
+  .phase-1 .step-num { background: #E2E8F0; color: #475569; }
+  .phase-2 .phase-title { background: #E8EDF2; color: #1E3A5F; border-left: 4px solid #5B7A99; }
+  .phase-2 .step-num { background: #DBEAFE; color: #1E3A5F; }
+  .phase-3 .phase-title { background: #E0E7EF; color: #1E3050; border-left: 4px solid #4A6B8A; }
+  .phase-3 .step-num { background: #D0D9E4; color: #1E3050; }
+  .phase-4 .phase-title { background: #D8E0EA; color: #172540; border-left: 4px solid #3A5C7A; }
+  .phase-4 .step-num { background: #C7D2E0; color: #172540; }
+
+  .arrow { text-align: center; color: var(--connector); font-size: 22px; margin: 10px 0; line-height: 1; }
+
+  .spec-strip { display: flex; gap: 12px; margin-top: 26px; justify-content: center; flex-wrap: wrap; }
+  .chip { background: #EFF6FF; border: 1px solid #C7D9EA; color: #1E3A5F;
+          border-radius: 18px; padding: 6px 14px; font-size: 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="flow-title">EdgeWILD edge inference pipeline</div>
+  <div class="flow-subtitle">one 2.048 s window travels the full path in under 1 millisecond on a single CPU core</div>
+
+  <div class="phase-group phase-1">
+    <div class="phase-title">Stage 1 - RF sensing</div>
+    <div class="phase-steps">
+      <div class="phase-step"><b><span class="step-num">1</span>Passive WiFi link</b>
+        <span>off-the-shelf 802.11ac transmitter, 5.18 GHz, device-free: nothing is worn or carried by the animal</span></div>
+      <div class="phase-step"><b><span class="step-num">2</span>CSI stream</b>
+        <span>30 subcarriers at 250 Hz (amplitude + phase), 2.048 s sliding window</span></div>
+    </div>
+  </div>
+  <div class="arrow">&#8595;</div>
+
+  <div class="phase-group phase-2">
+    <div class="phase-title">Stage 2 - Signal conditioning</div>
+    <div class="phase-steps">
+      <div class="phase-step"><b><span class="step-num">3</span>Feature channels</b>
+        <span>z-scored amplitude (30 ch) + first-order phase difference (30 ch), normalized within each 2.048 s window</span></div>
+      <div class="phase-step"><b><span class="step-num">4</span>Glitch robustness by augmentation</b>
+        <span>impulse glitches covered by training-time augmentation; Hampel despiking ablated (cost 2.3 F1 points on unseen sites)</span></div>
+    </div>
+  </div>
+  <div class="arrow">&#8595;</div>
+
+  <div class="phase-group phase-3">
+    <div class="phase-title">Stage 3 - Edge inference (INT8)</div>
+    <div class="phase-steps">
+      <div class="phase-step"><b><span class="step-num">5</span>ONNX Runtime CPU</b>
+        <span>quantized 1D-CNN, 132,868 parameters, INT8 static PTQ (QDQ, per-channel weights)</span></div>
+      <div class="phase-step"><b><span class="step-num">6</span>Softmax verdict</b>
+        <span>empty / human-walk / human-run / animal, single-window latency 0.146 ms p95</span></div>
+    </div>
+  </div>
+  <div class="arrow">&#8595;</div>
+
+  <div class="phase-group phase-4">
+    <div class="phase-title">Stage 4 - Alerting and dashboard</div>
+    <div class="phase-steps">
+      <div class="phase-step"><b><span class="step-num">7</span>Flask API</b>
+        <span>streaming inference endpoint, event log, scene control</span></div>
+      <div class="phase-step"><b><span class="step-num">8</span>Vue 3 dashboard</b>
+        <span>live CSI spectrogram, class probabilities, wildlife alert banner and log</span></div>
+    </div>
+  </div>
+
+  <div class="spec-strip">
+    <span class="chip">INT8 model 0.15 MB</span>
+    <span class="chip">p95 latency 0.146 ms / window</span>
+    <span class="chip">target &lt; 50 ms, &lt; 5 MB</span>
+    <span class="chip">no GPU, no cloud round-trip</span>
+  </div>
+</div>
+</body>
+</html>

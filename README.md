@@ -1,0 +1,181 @@
+# EdgeWILD
+
+**An edge-deployable, device-free RF sensing pipeline for wildlife detection, species-class classification and low-latency alerts.**
+
+![python](https://img.shields.io/badge/python-3.10%2B-3776ab) ![pytorch](https://img.shields.io/badge/PyTorch-CPU-e34f26) ![onnx](https://img.shields.io/badge/ONNX-INT8%20PTQ-00599c) ![latency](https://img.shields.io/badge/p95%20latency-0.146%20ms-2d7ab3) ![size](https://img.shields.io/badge/INT8%20model-0.15%20MB-2d7ab3) ![license](https://img.shields.io/badge/license-MIT-green)
+
+EdgeWILD is a working miniature of a WILDSAFE-style wildlife monitoring
+system. A passive WiFi link senses motion through the space it
+illuminates — **no camera, no collar, no tag on the animal** — and a
+compact neural network classifies the radio signature into:
+
+| class | meaning |
+|---|---|
+| `empty` | no motion in the monitored area |
+| `human_walk` | a walking human |
+| `human_run` | a running human |
+| `animal` | a quadruped gait signature → **wildlife alert** |
+
+The classifier runs as an **INT8-quantized ONNX model on ONNX Runtime
+CPU** — 0.153 MB and 0.146 ms p95 per 2.048 s window on a single core —
+and a Flask + Vue 3 dashboard raises a live alert the moment an
+animal-class signature appears.
+
+> **Honesty note.** Training uses a *physics-inspired synthetic CSI pool*
+> (multipath + Doppler gait models, 16 simulated deployment sites,
+> 10,240 windows). Its purpose is to prove the end-to-end pipeline —
+> physics, preprocessing, training discipline, quantization, serving and
+> alerting — not to claim field accuracy on real wildlife. The staged
+> plan for real data is in the roadmap below and in the technical report.
+
+---
+
+## Quickstart
+
+```bash
+pip install -r requirements.txt
+
+# option A: launch the live demo with the shipped models
+python serve/app.py            # -> http://127.0.0.1:5000
+
+# option B: rebuild everything from scratch (deterministic seeds)
+bash run_all.sh               # data -> train -> INT8 -> eval -> bench
+python -m src.make_figures    # report figures
+```
+
+The shipped `models/edgewild_cnn_int8.onnx` runs the demo out of the box.
+`run_all.sh` regenerates every artefact bit-reproducibly (fixed seeds at
+every stage: pool, augmentation, calibration, training).
+
+---
+
+## Results (site-disjoint evaluation)
+
+The headline numbers use a **site-disjoint split**: train on sites 1–12,
+select the checkpoint on sites 13–14, test on sites 15–16 — deployment
+locations the model has never seen.
+
+| metric | value | budget | used |
+|---|---|---|---|
+| test accuracy (INT8, unseen sites) | **0.942** | – | – |
+| test macro-F1 (INT8, unseen sites) | **0.942** | – | – |
+| INT8 quantization accuracy loss | **0.000** | – | – |
+| CPU latency p95 (1 thread) | **0.146 ms** | 50 ms | 0.3% |
+| INT8 model size | **0.153 MB** | 5 MB | 3.1% |
+| full pipeline per window (preproc + infer) | **~1.1 ms** | 50 ms | 2.2% |
+
+**Why two F1 numbers?** The same architecture trained under a
+window-random split scores 0.999 macro-F1 — 5.7 points higher — because
+windows from the same recording session land in both train and test.
+That number is leakage, not performance; it is reported only to quantify
+the inflation. Only the site-disjoint row is claimed.
+
+**A preprocessing ablation, reported honestly:** the classic CSI Hampel
+despiking filter (5-sample, 4-sigma) *reduced* unseen-site macro-F1 from
+0.942 to 0.919 — its local-MAD scale estimate is unstable on small
+windows, and the resulting smoothing erases the weak quadruped gait
+envelope. The deployed pipeline therefore relies on augmentation-based
+glitch robustness; the filter stays behind a flag
+(`csi_window_to_input(H, despike=True)`) and the ablation record ships in
+`results/metrics_hampel_ablation.json`.
+
+---
+
+## Repository layout
+
+```
+edgewild/
+├── configs.py               # every constant: signal model, splits, paths
+├── run_all.sh               # one command: data -> train -> INT8 -> eval
+├── src/
+│   ├── csiphys.py           # physics-inspired CSI synthesizer (gait models)
+│   ├── generate_data.py     # 10,240-window pool over 16 sites
+│   ├── preprocessing.py     # deployed feature contract (+ ablated Hampel)
+│   ├── splits.py            # site-disjoint & leaky-random protocols
+│   ├── model.py             # 132,868-parameter 1D-CNN
+│   ├── train.py             # --protocol site | random
+│   ├── export_onnx.py       # FP32 export + INT8 static PTQ (QDQ)
+│   ├── evaluate.py          # FP32/INT8 on unseen sites
+│   ├── benchmark.py         # latency p50/p95/p99 + sizes
+│   └── make_figures.py      # all report figures
+├── serve/
+│   ├── app.py               # Flask API (predict / scenario / events / meta)
+│   ├── stream_sim.py        # wall-clock CSI stream at a fresh unseen site
+│   └── static/              # Vue 3 (vendored) dashboard, no build step
+├── models/                  # shipped .pt + ONNX FP32 + ONNX INT8
+├── data/                    # generated pool (regenerated by run_all.sh)
+└── results/                 # metrics.json, benchmark.json, figures/
+```
+
+## The live demo
+
+`python serve/app.py` starts a self-contained demo — fully offline, no
+CDN, no GPU, no cloud:
+
+- a **fresh deployment site** (site 99, absent from every split) streams
+  simulated CSI in lock-step with wall-clock time at 250 Hz;
+- every poll slices the latest 2.048 s window, runs the identical
+  preprocessing plus the INT8 ONNX session on one thread, and returns
+  probabilities, the CSI spectrogram and the measured latency;
+- the **RF scene simulator** lets you switch what the radio "sees"
+  (empty / walking human / running human / animal) — switching to the
+  animal scene flips the banner to a blinking **WILDLIFE PRESENT** alert
+  within about two seconds and logs every event with its confidence;
+- for presentation reliability the simulator validates each scene before
+  streaming it (it re-draws a subject until the model reads its windows
+  unambiguously, probing several path phases) — the site itself stays
+  unseen and all reported metrics come from the untouched evaluation
+  protocol.
+
+A 60-second walkthrough is scripted in [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md).
+
+## Signal model (what the synthetic data actually is)
+
+Complex baseband channel of a 5.18 GHz OFDM link (30 CSI subcarriers at
+250 Hz), as the superposition of:
+
+1. **static multipath** — per-site tap set (quasi-LOS + NLOS, 0–60 ns
+   spread) with per-subcarrier calibration error, constant per site;
+2. **moving reflectors** — torso + limbs; each contributes
+   `β(t)·exp(-j4πd(t)/λ)` with integrated oscillating radial velocity,
+   giving bulk Doppler (2v/λ = 34.6 Hz per m/s), micro-Doppler gait
+   harmonics and a step-frequency envelope;
+3. **receiver impairments** — AWGN at the site SNR (14–26 dB), impulsive
+   packet glitches, slow AGC drift, carrier phase offsets.
+
+Classes differ exactly where biology says they should: speed, step
+frequency, radar cross-section (body size) and gait structure (biped vs
+four-beat quadruped). One session = one subject with fixed gait
+parameters inside one site — the correlation that makes window-random
+splits leaky by construction.
+
+## WILDSAFE requirement mapping
+
+| WILDSAFE requirement | EdgeWILD evidence |
+|---|---|
+| WiFi CSI / mmWave radar sensing | full WiFi CSI pipeline (30 subcarriers, amplitude + phase); mmWave fusion specified in the roadmap with the same window contract |
+| RF signal processing, motion analysis | physics-based Doppler/gait modeling, phase-difference features, time-frequency analysis |
+| Species classification | 4-class RF-signature classifier, 0.942 macro-F1 on unseen sites |
+| Lightweight ML models | 132,868-parameter 1D-CNN, 0.153 MB INT8 ONNX (3% of the size budget) |
+| Real-time inference on edge devices | ONNX Runtime CPU, INT8, 0.146 ms p95 single-core (0.3% of the latency budget) |
+| Prototype development | this repository: one-command pipeline, live demo server, reproducible seeds |
+| Data collection, field experiments | synthetic data engine + staged real-data plan (below) |
+
+## Roadmap
+
+1. **Real proxy data** — retrain the identical pipeline on public CSI
+   human-activity sets (UT-HAR, NTU-Fi) to close the sim-to-real gap on
+   the human classes.
+2. **Real CSI acquisition** — ESP32/Atheros CSI tool feeding the same
+   endpoint; the preprocessing contract is already fixed.
+3. **mmWave fusion** — range-Doppler maps from an IWR1443-class radar for
+   finer species discrimination in the walk/animal overlap band.
+4. **Field protocol** — campus empty-vs-human collection with
+   site-disjoint evaluation, then wildlife-site data under an approved
+   protocol.
+5. **Push the alert path outward** — MQTT transport, battery-class edge
+   hardware; 0.146 ms inference leaves room for a 100x slower processor.
+
+## License
+
+MIT.

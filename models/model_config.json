@@ -1,0 +1,25 @@
+{
+  "task": "EdgeWILD wildlife presence classification",
+  "classes": [
+    "empty",
+    "human_walk",
+    "human_run",
+    "animal"
+  ],
+  "input": {
+    "name": "csi_window",
+    "shape": [
+      1,
+      60,
+      512
+    ],
+    "layout": "channels x time",
+    "channels": "0-29 CSI amplitude (z-scored), 30-59 phase-difference (z-scored)"
+  },
+  "fs_hz": 250.0,
+  "window_s": 2.048,
+  "preprocessing": "amplitude + first-order phase-difference, per-window z-score (Hampel despiking ablated OFF; see results/metrics_hampel_ablation.json)",
+  "framework": "pytorch -> onnx opset 17 -> int8 static PTQ (QDQ)",
+  "calibration": "256 windows, train sites only",
+  "opset": 17
+}

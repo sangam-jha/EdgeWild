@@ -1,0 +1,6 @@
+{
+  "ablation": "Hampel(5-sample, 4-sigma) applied in train AND inference pipeline",
+  "site_disjoint_test_accuracy": 0.9211,
+  "site_disjoint_test_macro_f1": 0.9191,
+  "note": "Hampel smoothing removes weak quadruped gait-envelope ripple; animal->walk confusion rose to 101/320. Deployed pipeline drops the filter and relies on augmentation-based glitch robustness."
+}

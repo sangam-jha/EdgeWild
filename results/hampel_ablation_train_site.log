@@ -1,0 +1,26 @@
+protocol=site  train=7680  val=1280  test=1280
+parameters: 132,868
+epoch  1/14  loss 0.2766  val acc 0.9695  macro-F1 0.9690  <- best
+epoch  2/14  loss 0.2188  val acc 0.9656  macro-F1 0.9650
+epoch  3/14  loss 0.2159  val acc 0.9695  macro-F1 0.9695  <- best
+epoch  4/14  loss 0.2128  val acc 0.9898  macro-F1 0.9898  <- best
+epoch  5/14  loss 0.2118  val acc 0.9781  macro-F1 0.9779
+epoch  6/14  loss 0.2125  val acc 0.9844  macro-F1 0.9844
+epoch  7/14  loss 0.2109  val acc 0.9781  macro-F1 0.9779
+epoch  8/14  loss 0.2107  val acc 0.9891  macro-F1 0.9891
+epoch  9/14  loss 0.2097  val acc 0.9875  macro-F1 0.9875
+epoch 10/14  loss 0.2092  val acc 0.9945  macro-F1 0.9945  <- best
+epoch 11/14  loss 0.2093  val acc 0.9883  macro-F1 0.9883
+epoch 12/14  loss 0.2087  val acc 0.9883  macro-F1 0.9883
+epoch 13/14  loss 0.2095  val acc 0.9914  macro-F1 0.9914
+epoch 14/14  loss 0.2087  val acc 0.9883  macro-F1 0.9883
+saved best checkpoint -> /home/z/my-project/edgewild/models/edgewild_cnn.pt
+
+TEST (site): acc=0.9211  macro-F1=0.9191
+confusion matrix (rows=true, cols=pred):
+                  empty  human_wal  human_run     animal
+         empty       320          0          0          0
+    human_walk         0        320          0          0
+     human_run         0          0        320          0
+        animal         0        101          0        219
+done in 812s

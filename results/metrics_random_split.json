@@ -1,0 +1,75 @@
+{
+  "protocol": "random",
+  "epochs": 14,
+  "batch": 64,
+  "lr": 0.003,
+  "parameters": 132868,
+  "train_time_s": 246.6,
+  "test_accuracy": 0.9992,
+  "test_macro_f1": 0.9992,
+  "test_confusion": [
+    [
+      295,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      326,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      322,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      336
+    ]
+  ],
+  "per_class": {
+    "empty": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 295.0
+    },
+    "human_walk": {
+      "precision": 0.9969418960244648,
+      "recall": 1.0,
+      "f1-score": 0.998468606431853,
+      "support": 326.0
+    },
+    "human_run": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 322.0
+    },
+    "animal": {
+      "precision": 1.0,
+      "recall": 0.9970326409495549,
+      "f1-score": 0.9985141158989599,
+      "support": 337.0
+    },
+    "accuracy": 0.99921875,
+    "macro avg": {
+      "precision": 0.9992354740061162,
+      "recall": 0.9992581602373887,
+      "f1-score": 0.9992456805827032,
+      "support": 1280.0
+    },
+    "weighted avg": {
+      "precision": 0.9992211391437309,
+      "recall": 0.99921875,
+      "f1-score": 0.9992187677771357,
+      "support": 1280.0
+    }
+  }
+}
